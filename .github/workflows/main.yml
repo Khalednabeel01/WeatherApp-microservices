@@ -1,24 +1,40 @@
-on:
-    push:
-        branches: [main]
-    pull_request:
-        branches: [main]
-jobs:
-    build:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
 
-            - name: build first service
-              run: docker build -t weatherapp-auth -f ./auth/Dockerfile .
-            - name: push
-              run: docker push weatherapp-auth
-            - name: build second service
-              run: docker build -t weatherapp-weather -f ./weather/Dockerfile .
-            - name: push
-              run: docker push weatherapp-weather
-            - name: build third service
-              run: docker build -t weatherapp-ui -f ./UI/Dockerfile .
-            - name: push
-              run: docker push weatherapp-ui
+name: Docker CI/CD
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push auth
+        uses: docker/build-push-action@v4
+        with:
+          context: ./auth
+          push: true
+          tags: khalednabilsaad/auth-service:latest
+
+      - name: Build and push weather
+        uses: docker/build-push-action@v4
+        with:
+          context: ./weather
+          push: true
+          tags: khalednabilsaad/weather-service:latest
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v4
+        with:
+          context: ./UI
+          push: true
+          tags: khalednabilsaad/frontend:latest
